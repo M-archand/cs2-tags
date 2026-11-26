@@ -267,10 +267,11 @@ public static partial class TagExtensions
         if (tag == null || !player.IsValid)
             return;
 
-        if (!force && player.Clan == tag)
+        if (player.Clan != tag)
+            player.Clan = tag;
+        else if (!force)
             return;
 
-        player.Clan = tag;
         Utilities.SetStateChanged(player, "CCSPlayerController", "m_szClan");
 
         // nextlevel_changed makes the client re-read m_szClan. FireEventToClient never frees, so free it here.
