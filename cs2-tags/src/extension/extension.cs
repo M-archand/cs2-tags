@@ -1,7 +1,7 @@
-﻿using System.Text.RegularExpressions;
+﻿using System.Reflection;
+using System.Text.RegularExpressions;
 using CounterStrikeSharp.API;
 using CounterStrikeSharp.API.Core;
-using CounterStrikeSharp.API.Core.Translations;
 using CounterStrikeSharp.API.Modules.Admin;
 using CounterStrikeSharp.API.Modules.Entities;
 using CounterStrikeSharp.API.Modules.Extensions;
@@ -35,13 +35,28 @@ public static partial class TagExtensions
         return NameRegex().Replace(name, string.Empty);
     }
 
+    private static readonly (string Pattern, FieldInfo Field)[] ColorFields =
+        Array.ConvertAll(typeof(ChatColors).GetFields(), static f => ($"{{{f.Name}}}", f));
+
+    private static string ReplaceColorTokens(string message)
+    {
+        string modifiedValue = message;
+        foreach ((string pattern, FieldInfo field) in ColorFields)
+        {
+            if (modifiedValue.Contains(pattern, StringComparison.OrdinalIgnoreCase))
+                modifiedValue = modifiedValue.Replace(pattern, field.GetValue(null)?.ToString() ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return modifiedValue.Equals(message) ? message : $" {modifiedValue}";
+    }
+
     public static string ReplaceTags(this string message, CsTeam team)
     {
-        return message.ReplaceColorTags()
+        return ReplaceColorTokens(message)
                       .Replace("{TeamColor}", ChatColors.ForTeam(team).ToString(), StringComparison.OrdinalIgnoreCase);
     }
 
-    public static string FormatMessage(CsTeam team, params string[] args)
+    public static string FormatMessage(CsTeam team, params ReadOnlySpan<string> args)
     {
         return ReplaceTags(string.Concat(args), team);
     }
