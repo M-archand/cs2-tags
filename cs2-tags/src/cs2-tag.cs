@@ -73,7 +73,8 @@ public class Tags : BasePlugin
         RegisterListener<Listeners.OnMapStart>(OnMapStart);
         RegisterListener<Listeners.OnClientAuthorized>(OnClientAuthorized);
 
-        if (hotReload)
+        // Server.MapName is null before the first map, when GetPlayers() would throw
+        if (!string.IsNullOrEmpty(Server.MapName))
             ReloadTags();
     }
 
@@ -97,6 +98,24 @@ public class Tags : BasePlugin
 
         TagsApiHost.Detach(Api);
         Api.ClearSubscribers();
+
+        // Clear only clan tags this plugin wrote, a player's own Steam clan tag stays
+        try
+        {
+            if (!string.IsNullOrEmpty(Server.MapName))
+            {
+                foreach (CCSPlayerController player in Utilities.GetPlayers())
+                {
+                    if (player.HasTagIdentity() && PlayerTagsList.TryGetValue(player.SteamID, out Tag? tag) && tag.Visibility && player.Clan == tag.ScoreTag)
+                        player.SetScoreTag(string.Empty);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Clearing clan tags on unload failed");
+        }
+
         PlayerTagsList.Clear();
         PlayerTagOverrides.Clear();
         _instance = null;
