@@ -82,10 +82,10 @@ public static partial class TagExtensions
         return ReplaceTags(string.Concat(args), team);
     }
 
-    // Bots and non-authed players report SteamID 0
+    // Players whose controller SteamID that has validated, false while AuthorizedSteamID is null
     public static bool HasTagIdentity(this CCSPlayerController player)
     {
-        return player.IsValid && !player.IsBot && player.SteamID != 0;
+        return player.IsValid && !player.IsBot && player.AuthorizedSteamID?.SteamId64 == player.SteamID;
     }
 
     public static Tag GetOrCreatePlayerTag(CCSPlayerController player, bool force)
@@ -105,12 +105,12 @@ public static partial class TagExtensions
     public static Tag GetTag(this CCSPlayerController player)
     {
         Config config = Instance.Config;
-        string steamId = player.SteamID.ToString();
 
-        if (config.SteamIdTags.TryGetValue(steamId, out Tag? steamIdTag))
+        if (player.AuthorizedSteamID is not SteamID steamID)
+            return config.Default.Clone();
+
+        if (config.SteamIdTags.TryGetValue(steamID.SteamId64.ToString(), out Tag? steamIdTag))
             return steamIdTag.Clone();
-
-        SteamID steamID = new(player.SteamID);
 
         foreach (Tag tag in config.GroupTags)
         {
@@ -136,7 +136,9 @@ public static partial class TagExtensions
         if (perms is not { Count: > 0 })
             return true;
 
-        SteamID steamID = new(player.SteamID);
+        if (player.AuthorizedSteamID is not SteamID steamID)
+            return false;
+
         foreach (string perm in perms)
         {
             if (perm.Length == 0)

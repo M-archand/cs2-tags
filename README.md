@@ -157,7 +157,7 @@ Types (`using static TagsApi.Tags;`):
 
 Rules for API consumers:
 - Call every `ITagApi` member and subscribe to events from the game thread only.
-- Bots and players without a SteamID (not yet authorized) are skipped: setters do nothing, `GetAttribute` returns `null` and the `bool` getters return `false`. No message events are raised for them, and their chat stays stock.
+- Bots and players that Steam has not validated yet are skipped: setters do nothing, `GetAttribute` returns `null` and the `bool` getters return `false`. No message events are raised for them, and their chat stays stock.
 - Resolve the API in `OnAllPluginsLoaded` or on each use, and always null-check the result.
 - Do not keep the `ITagApi` instance across a cs2-tags reload. When cs2-tags is hot reloaded it unloads the old instance, drops every event subscription and publishes a fresh instance through `TagsApiHost`. Resolve the API again and subscribe again; reloading your plugin after cs2-tags is the simplest way.
 
@@ -231,7 +231,7 @@ A SteamID64 entry always wins over group entries, and a group entry always wins 
 
 `ScoreTag` is the clan tag on the scoreboard and is plain text; color tokens do not work there. `ChatTag`, `ChatColor`, `NameColor` and the `[Settings]` strings take the color tokens listed below, in any letter case. Put a trailing space at the end of `ChatTag` to separate it from the name.
 
-Tags are resolved again when a player connects, when the player is authorized, on every map start and on every reload command. Keys left out of `[Settings]` and `[Commands]` fall back to the values above, except `VisibilityPermissions`, which falls back to `[ "@css/admin", "@css/root" ]`.
+Tags are first applied once Steam has validated the player (CounterStrikeSharp `OnClientAuthorized`) and are resolved again when a player connects, on every map start and on every reload command. On servers without Steam validation (`-insecure`, `sv_lan 1`) no player is tagged, just as CounterStrikeSharp admin permissions do not apply there. Keys left out of `[Settings]` and `[Commands]` fall back to the values above, except `VisibilityPermissions`, which falls back to `[ "@css/admin", "@css/root" ]`.
 
 ## Colors
 **Please do not use Default, use White instead**.

@@ -300,7 +300,7 @@ public class Tags : BasePlugin
     [GameEventHandler(HookMode.Pre)]
     public HookResult OnPlayerDisconnect(EventPlayerDisconnect @event, GameEventInfo info)
     {
-        if (@event.Userid is not CCSPlayerController player || !player.HasTagIdentity())
+        if (@event.Userid is not CCSPlayerController player || !player.IsValid || player.IsBot || player.SteamID == 0)
             return HookResult.Continue;
 
         PlayerTagsList.TryRemove(player.SteamID, out _);
