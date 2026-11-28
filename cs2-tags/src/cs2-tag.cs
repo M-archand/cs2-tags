@@ -324,11 +324,11 @@ public class Tags : BasePlugin
         if (player == null || !player.HasTagIdentity())
             return HookResult.Continue;
 
-        string message = info.GetArg(1);
-        if (string.IsNullOrEmpty(message))
+        string firstArg = info.GetArg(1);
+        if (string.IsNullOrEmpty(firstArg))
             return HookResult.Continue;
 
-        return ProcessChatCommand(player, message, false);
+        return ProcessChatCommand(player, firstArg, GetSayText(info), false);
     }
     
     public HookResult OnSayTeamCommand(CCSPlayerController? player, CommandInfo info)
@@ -336,11 +336,11 @@ public class Tags : BasePlugin
         if (player == null || !player.HasTagIdentity())
             return HookResult.Continue;
 
-        string message = info.GetArg(1);
-        if (string.IsNullOrEmpty(message))
+        string firstArg = info.GetArg(1);
+        if (string.IsNullOrEmpty(firstArg))
             return HookResult.Continue;
 
-        return ProcessChatCommand(player, message, true);
+        return ProcessChatCommand(player, firstArg, GetSayText(info), true);
     }
 
     private static bool IsCssChatCommand(string? text)
@@ -349,6 +349,13 @@ public class Tags : BasePlugin
             return false;
 
         return StartsWithAny(text, CoreConfig.PublicChatTrigger) || StartsWithAny(text, CoreConfig.SilentChatTrigger);
+    }
+
+    // Chat box text is as one quoted argument, and console or bind text unquoted, so read all of ArgString
+    private static string GetSayText(CommandInfo info)
+    {
+        string text = info.ArgString;
+        return text.Length >= 2 && text[0] == '"' && text[^1] == '"' ? text[1..^1] : text;
     }
 
     private static bool StartsWithAny(string text, IEnumerable<string> prefixes)
@@ -362,12 +369,12 @@ public class Tags : BasePlugin
         return false;
     }
 
-    private HookResult ProcessChatCommand(CCSPlayerController player, string message, bool teamMessage)
+    private HookResult ProcessChatCommand(CCSPlayerController player, string firstArg, string message, bool teamMessage)
     {
         if (!player.IsValid)
             return HookResult.Continue;
 
-        if (IsCssChatCommand(message))
+        if (IsCssChatCommand(firstArg))
             return HookResult.Continue;
 
         var tag = GetOrCreatePlayerTag(player, false);
