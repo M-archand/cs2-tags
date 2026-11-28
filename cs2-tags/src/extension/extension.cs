@@ -4,7 +4,6 @@ using CounterStrikeSharp.API;
 using CounterStrikeSharp.API.Core;
 using CounterStrikeSharp.API.Modules.Admin;
 using CounterStrikeSharp.API.Modules.Entities;
-using CounterStrikeSharp.API.Modules.Extensions;
 using CounterStrikeSharp.API.Modules.Utils;
 using static Tags.Tags;
 using static TagsApi.Tags;
@@ -299,13 +298,6 @@ public static partial class TagExtensions
         {
             @event.Free();
         }
-    }
-
-    public static void ReloadConfig()
-    {
-        Instance.Config.Reload();
-        Instance.Config.Settings.Init();
-        Instance.Config.BuildIndex();
     }
 
     // Re-resolves the config tag. Keeps Visibility, ChatSound and API-set attributes of the cached tag

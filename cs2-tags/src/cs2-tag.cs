@@ -5,6 +5,7 @@ using CounterStrikeSharp.API.Core.Attributes.Registration;
 using CounterStrikeSharp.API.Core.Translations;
 using CounterStrikeSharp.API.Modules.Admin;
 using CounterStrikeSharp.API.Modules.Commands;
+using CounterStrikeSharp.API.Modules.Config;
 using CounterStrikeSharp.API.Modules.Entities;
 using CounterStrikeSharp.API.Modules.Utils;
 using TagsApi;
@@ -17,7 +18,7 @@ namespace Tags;
 
 // 313 = uses toml
 [MinimumApiVersion(313)]
-public class Tags : BasePlugin, IPluginConfig<Config>
+public class Tags : BasePlugin
 {
     public override string ModuleName => "Tags";
     public override string ModuleVersion => "1.2.0";
@@ -33,7 +34,7 @@ public class Tags : BasePlugin, IPluginConfig<Config>
         get => _instance ?? throw new InvalidOperationException("Tags.Instance accessed before Load() completed.");
         private set => _instance = value;
     }
-    public Config Config { get; set; } = new();
+    public Config Config { get; private set; } = new();
 
     private readonly List<string> _tagsReloadCommands = [];
     private readonly List<string> _visibilityCommands = [];
@@ -46,6 +47,9 @@ public class Tags : BasePlugin, IPluginConfig<Config>
 
     public override void Load(bool hotReload)
     {
+        // Config first so a bad file fails Load & disposes the attribute event handlers
+        ApplyConfig(ReadConfig());
+
         Instance = this;
         TagsApiHost.Attach(Api);
 
@@ -98,7 +102,7 @@ public class Tags : BasePlugin, IPluginConfig<Config>
         _instance = null;
     }
 
-    public void OnConfigParsed(Config config)
+    private void ApplyConfig(Config config)
     {
         config.Settings.Init();
         config.BuildIndex();
@@ -106,6 +110,56 @@ public class Tags : BasePlugin, IPluginConfig<Config>
 
         if (config.Tags.Count == 0)
             Logger.LogWarning("No [[Tags]] entries in cs2-tags.toml; every player gets the [Default] tag.");
+    }
+
+    private Config ReadConfig()
+    {
+        string name = Path.GetFileName(ModuleDirectory);
+        string configDir = Path.Combine(new FileInfo(typeof(ConfigManager).Assembly.Location).Directory!.Parent!.FullName, "configs", "plugins", name);
+        string tomlPath = Path.Combine(configDir, name + ".toml");
+
+        if (!File.Exists(tomlPath))
+        {
+            string examplePath = Path.Combine(ModuleDirectory, "cs2-tags.example.toml");
+            if (!File.Exists(examplePath))
+                throw new FileNotFoundException($"Neither {tomlPath} nor the shipped example {examplePath} exists", tomlPath);
+
+            Directory.CreateDirectory(configDir);
+            File.Copy(examplePath, tomlPath);
+            Logger.LogInformation("Created {TomlPath} from {ExamplePath}", tomlPath, examplePath);
+        }
+
+        string jsonPath = Path.Combine(configDir, name + ".json");
+        if (File.Exists(jsonPath))
+            Logger.LogWarning("{JsonPath} is ignored, cs2-tags reads {TomlPath}. The json file can be deleted.", jsonPath, tomlPath);
+
+        return ConfigManager.Load<Config>(name);
+    }
+
+    private bool TryReloadConfig(out string error)
+    {
+        Config old = Config;
+
+        try
+        {
+            ApplyConfig(ReadConfig());
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Reloading cs2-tags.toml failed, the previous config is kept");
+
+            string message = ex.Message;
+            int newline = message.IndexOf('\n');
+            string firstLine = (newline >= 0 ? message[..newline] : message).TrimEnd();
+            error = firstLine.Length > 0 ? firstLine : ex.GetType().Name;
+            return false;
+        }
+
+        if (!old.Commands.TagsReload.SequenceEqual(Config.Commands.TagsReload) || !old.Commands.Visibility.SequenceEqual(Config.Commands.Visibility))
+            Logger.LogInformation("[Commands] changes take effect after css_plugins reload cs2-tags");
+
+        error = string.Empty;
+        return true;
     }
 
     private void OnMapStart(string mapName)
@@ -128,8 +182,15 @@ public class Tags : BasePlugin, IPluginConfig<Config>
 
         if (TryBeginReload(ref _lastReloadTick))
         {
-            ReloadConfig();
-            ReloadTags();
+            if (!TryReloadConfig(out string error))
+            {
+                info.ReplyToCommand(Config.Settings.Tag + Localizer.ForPlayer(player, "cs2-tags.toml reload failed, the previous config is kept") + ": " + error);
+            }
+            else
+            {
+                ReloadTags();
+                info.ReplyToCommand(Config.Settings.Tag + Localizer.ForPlayer(player, "cs2-tags.toml reloaded, tags refreshed."));
+            }
         }
 
         return HookResult.Continue;
@@ -156,8 +217,14 @@ public class Tags : BasePlugin, IPluginConfig<Config>
             return;
         }
 
-        ReloadConfig();
+        if (!TryReloadConfig(out string error))
+        {
+            info.ReplyToCommand(Config.Settings.Tag + Localizer.ForPlayer(player, "cs2-tags.toml reload failed, the previous config is kept") + ": " + error);
+            return;
+        }
+
         ReloadTags();
+        info.ReplyToCommand(Config.Settings.Tag + Localizer.ForPlayer(player, "cs2-tags.toml reloaded, tags refreshed."));
     }
 
     private static bool TryBeginReload(ref long lastTick)

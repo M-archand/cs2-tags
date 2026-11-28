@@ -10,10 +10,12 @@
 
 ### Bug Fixes
 
+* `css_tags_reload` and `css_admins_reload` read `cs2-tags.toml` through the same path as server start, reply with a success line or the parse error and keep the previous config when the file is invalid. Before, a leftover `cs2-tags.json` silently replaced the TOML config on reload and errors only reached the server log; a `cs2-tags.json` next to `cs2-tags.toml` is now ignored with a warning (pending)
+* an invalid `cs2-tags.toml` (for example an unknown or lower-case key) now stops cs2-tags cleanly with one load error in the server log. Before, the plugin stayed half-registered and logged a `Tags.Instance accessed before Load() completed.` error on every player connect and spawn (pending)
 * the `tags:api` capability is registered once through the shared `TagsApiHost`, so after a cs2-tags hot reload `ITagApi.Capability.Get()` returns the live instance instead of the unloaded one; unload also drops every event subscriber and clears the player tag cache. Upgrading from v1.2.0 needs a full server restart ([224a191](https://github.com/M-archand/cs2-tags/commit/224a19106242e449b68e45923b54f2d022a836a8))
 * the `css_admins_reload` listener only reloads tags when run from the console or by a player with `@css/generic`; command-triggered reloads run at most once every 2 seconds, and `css_tags_reload` replies when it is on cooldown ([377e0ab](https://github.com/M-archand/cs2-tags/commit/377e0abc51bd1008f3b0c3c46654c9174ba657d9))
 * the native `nextlevel_changed` event created for every score tag update is freed after it is sent, fixing a memory leak ([7b672a7](https://github.com/M-archand/cs2-tags/commit/7b672a7e0f22fa2fda24e2e8559b280de72e331d))
-* the example config is shipped as `cs2-tags.example.toml`, so CounterStrikeSharp copies it to `cs2-tags.toml` on first load; a warning is logged when the config has no `[[Tags]]` entries ([f7d5eff](https://github.com/M-archand/cs2-tags/commit/f7d5eff1aeef5cea21d662bd5ebcdc8adf5d985c))
+* the example config is shipped as `cs2-tags.example.toml` and copied to `cs2-tags.toml` on first load; a warning is logged when the config has no `[[Tags]]` entries ([f7d5eff](https://github.com/M-archand/cs2-tags/commit/f7d5eff1aeef5cea21d662bd5ebcdc8adf5d985c))
 * bots and players without a SteamID (not yet authorized) no longer share one cached tag under SteamID 0; every command, event handler and `ITagApi` call skips them ([68794dd](https://github.com/M-archand/cs2-tags/commit/68794dd8d118c74b1ccbf4de0c7555f377d7c413))
 * chat commands are detected with the CounterStrikeSharp `PublicChatTrigger` / `SilentChatTrigger` values from `core.json` instead of a hardcoded `!`, `/` and `.`, so custom triggers are respected and messages that start with `.` get tags; `Tag.Clone()` now copies `Role` ([4fde5c2](https://github.com/M-archand/cs2-tags/commit/4fde5c22090249d97c69c7b4f344ba2342a7e640))
 * attributes set through `SetAttribute` / `AddAttribute` and the visibility and chat sound state are kept across tag reloads and map changes; a map change no longer resets players to their config tag ([c374af7](https://github.com/M-archand/cs2-tags/commit/c374af7d8e46dbe7e80951be085d43d0c4576d69))
@@ -35,6 +37,14 @@
 **Renamed**
 
 * `cs2-tags-example.toml` -> `cs2-tags.example.toml` - an existing `cs2-tags.toml` is not touched; the old example file can be deleted ([f7d5eff](https://github.com/M-archand/cs2-tags/commit/f7d5eff1aeef5cea21d662bd5ebcdc8adf5d985c))
+
+**Moved**
+
+* `configs/plugins/cs2-tags/cs2-tags.example.toml` -> `plugins/cs2-tags/cs2-tags.example.toml` - cs2-tags copies it to `configs/plugins/cs2-tags/cs2-tags.toml` when that file is missing; the old copy in `configs/plugins/cs2-tags/` can be deleted (pending)
+
+**No longer read**
+
+* `configs/plugins/cs2-tags/cs2-tags.json` - only `cs2-tags.toml` is read, a leftover `cs2-tags.json` is logged as ignored. Copy settings kept only in `cs2-tags.json` into `cs2-tags.toml` before upgrading (pending)
 
 **Changed defaults**
 
