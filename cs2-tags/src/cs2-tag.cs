@@ -16,8 +16,8 @@ using System.Collections.Concurrent;
 
 namespace Tags;
 
-// 313 = uses toml
-[MinimumApiVersion(313)]
+// 369 = .NET10
+[MinimumApiVersion(369)]
 public class Tags : BasePlugin
 {
     public override string ModuleName => "Tags";
