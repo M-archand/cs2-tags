@@ -11,9 +11,9 @@ cs2-tags replaces the stock chat line with its own formatted line: `[dead marker
 ## Installation
 1. Copy `plugins/cs2-tags/` and `shared/TagsApi/` from the release zip into `addons/counterstrikesharp/`.
 2. Start the server once. cs2-tags copies `plugins/cs2-tags/cs2-tags.example.toml` to `configs/plugins/cs2-tags/cs2-tags.toml`; edit that file.
-3. Run `css_tags_reload` (needs `@css/root`) after editing. It replies with a success line or with the parse error, and a failed reload keeps the previous config. `css_admins_reload` also re-reads the config and refreshes tags after admin changes, and replies the same way.
+3. Run `css_tags_reload` (needs `@css/root`) after editing. It replies with a success line and the number of config warnings, or with the parse error, and a failed reload keeps the previous config. `css_admins_reload` also re-reads the config and refreshes tags after admin changes, and replies the same way.
 
-If `cs2-tags.toml` has no `[[Tags]]` entries the plugin logs a warning and every player gets the `[Default]` tag.
+cs2-tags checks the config at every load and reload and logs one warning per problem: a `Role` that is not a SteamID64 (17 digits), `#group` or `@permission`, an empty `Role`, a `Role` already used by an earlier entry (the first entry is used), an empty or repeated command name, an empty `[Commands]` list and an unknown color token. An entry with a bad `Role` is skipped. Spaces around a `Role` or a command name are removed. If no usable `[[Tags]]` entry is left, every player gets the `[Default]` tag.
 
 Keys in `cs2-tags.toml` are case-sensitive. An unknown key (for example `role` instead of `Role`) stops cs2-tags from loading at server start, and the server log names the line. Fix the file and restart the server.
 
@@ -163,7 +163,7 @@ Rules for API consumers:
 
 
 ## Commands
-- `css_tags_reload` - re-reads `cs2-tags.toml`, refreshes every player's tag and replies with a success line or the parse error (a failed reload keeps the previous config). Needs `@css/root` or the server console.
+- `css_tags_reload` - re-reads `cs2-tags.toml`, refreshes every player's tag and replies with a success line and the number of config warnings, or with the parse error (a failed reload keeps the previous config). Needs `@css/root` or the server console.
 - `css_toggletags` / `css_visibility` (`!toggletags` in chat) - hides or shows the caller's own tags. Players only. Needs one of the `VisibilityPermissions` entries.
 - `css_admins_reload` (CounterStrikeSharp) - cs2-tags also re-reads `cs2-tags.toml`, refreshes tags and replies the same way, when run from the console or by a player with `@css/generic`.
 - `css_groups_reload` (CounterStrikeSharp) - cs2-tags refreshes tags without re-reading its config, with the same permission check.

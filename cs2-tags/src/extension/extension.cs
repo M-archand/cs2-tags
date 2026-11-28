@@ -37,6 +37,28 @@ public static partial class TagExtensions
     private static readonly (string Pattern, FieldInfo Field)[] ColorFields =
         Array.ConvertAll(typeof(ChatColors).GetFields(), static f => ($"{{{f.Name}}}", f));
 
+    private static readonly HashSet<string> ColorNames =
+        new(Array.ConvertAll(ColorFields, static c => c.Field.Name), StringComparer.OrdinalIgnoreCase);
+
+    [GeneratedRegex(@"\{([^{}]*)\}")]
+    private static partial Regex ColorTokenRegex();
+
+    // Returns each {Token} in value that is not a ChatColors name, or TeamColor when allowed
+    internal static IEnumerable<string> UnknownColorTokens(string? value, bool allowTeamColor)
+    {
+        if (string.IsNullOrEmpty(value))
+            yield break;
+
+        foreach (Match match in ColorTokenRegex().Matches(value))
+        {
+            string name = match.Groups[1].Value;
+            if (ColorNames.Contains(name) || (allowTeamColor && name.Equals("TeamColor", StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            yield return match.Value;
+        }
+    }
+
     private static string ReplaceColorTokens(string message)
     {
         string modifiedValue = message;

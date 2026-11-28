@@ -102,14 +102,18 @@ public class Tags : BasePlugin
         _instance = null;
     }
 
-    private void ApplyConfig(Config config)
+    // Returns the number of config warnings, each one is logged
+    private int ApplyConfig(Config config)
     {
+        List<string> warnings = config.Validate();
         config.Settings.Init();
-        config.BuildIndex();
+        config.BuildIndex(warnings);
         Config = config;
 
-        if (config.Tags.Count == 0)
-            Logger.LogWarning("No [[Tags]] entries in cs2-tags.toml; every player gets the [Default] tag.");
+        foreach (string warning in warnings)
+            Logger.LogWarning("cs2-tags.toml: {Warning}", warning);
+
+        return warnings.Count;
     }
 
     private Config ReadConfig()
@@ -136,13 +140,13 @@ public class Tags : BasePlugin
         return ConfigManager.Load<Config>(name);
     }
 
-    private bool TryReloadConfig(out string error)
+    private bool TryReloadConfig(out string error, out int warnings)
     {
         Config old = Config;
 
         try
         {
-            ApplyConfig(ReadConfig());
+            warnings = ApplyConfig(ReadConfig());
         }
         catch (Exception ex)
         {
@@ -152,6 +156,7 @@ public class Tags : BasePlugin
             int newline = message.IndexOf('\n');
             string firstLine = (newline >= 0 ? message[..newline] : message).TrimEnd();
             error = firstLine.Length > 0 ? firstLine : ex.GetType().Name;
+            warnings = 0;
             return false;
         }
 
@@ -160,6 +165,22 @@ public class Tags : BasePlugin
 
         error = string.Empty;
         return true;
+    }
+
+    private void ReloadConfigAndReply(CCSPlayerController? player, CommandInfo info)
+    {
+        if (!TryReloadConfig(out string error, out int warnings))
+        {
+            info.ReplyToCommand(Config.Settings.Tag + Localizer.ForPlayer(player, "cs2-tags.toml reload failed, the previous config is kept") + ": " + error);
+            return;
+        }
+
+        ReloadTags();
+
+        string reply = warnings == 0
+            ? Localizer.ForPlayer(player, "cs2-tags.toml reloaded, tags refreshed.")
+            : Localizer.ForPlayer(player, "cs2-tags.toml reloaded with {0} warnings, see the server log. Tags refreshed.", warnings);
+        info.ReplyToCommand(Config.Settings.Tag + reply);
     }
 
     private void OnMapStart(string mapName)
@@ -181,17 +202,7 @@ public class Tags : BasePlugin
             return HookResult.Continue;
 
         if (TryBeginReload(ref _lastReloadTick))
-        {
-            if (!TryReloadConfig(out string error))
-            {
-                info.ReplyToCommand(Config.Settings.Tag + Localizer.ForPlayer(player, "cs2-tags.toml reload failed, the previous config is kept") + ": " + error);
-            }
-            else
-            {
-                ReloadTags();
-                info.ReplyToCommand(Config.Settings.Tag + Localizer.ForPlayer(player, "cs2-tags.toml reloaded, tags refreshed."));
-            }
-        }
+            ReloadConfigAndReply(player, info);
 
         return HookResult.Continue;
     }
@@ -217,14 +228,7 @@ public class Tags : BasePlugin
             return;
         }
 
-        if (!TryReloadConfig(out string error))
-        {
-            info.ReplyToCommand(Config.Settings.Tag + Localizer.ForPlayer(player, "cs2-tags.toml reload failed, the previous config is kept") + ": " + error);
-            return;
-        }
-
-        ReloadTags();
-        info.ReplyToCommand(Config.Settings.Tag + Localizer.ForPlayer(player, "cs2-tags.toml reloaded, tags refreshed."));
+        ReloadConfigAndReply(player, info);
     }
 
     private static bool TryBeginReload(ref long lastTick)
