@@ -178,7 +178,8 @@ public static partial class TagExtensions
         {
             string value = GetPrePostValue(prePost, tag.ScoreTag, newValue);
             tag.ScoreTag = value;
-            player.SetScoreTag(value);
+            if (tag.Visibility)
+                player.SetScoreTag(value);
         }
         if ((types & TagType.ChatTag) != 0)
             tag.ChatTag = GetPrePostValue(prePost, tag.ChatTag, newValue);
@@ -203,7 +204,8 @@ public static partial class TagExtensions
         if ((types & TagType.ScoreTag) != 0)
         {
             tag.ScoreTag = newValue;
-            player.SetScoreTag(newValue);
+            if (tag.Visibility)
+                player.SetScoreTag(newValue);
         }
         if ((types & TagType.ChatTag) != 0)
             tag.ChatTag = newValue;
@@ -246,7 +248,8 @@ public static partial class TagExtensions
         if ((types & TagType.ScoreTag) != 0)
         {
             tag.ScoreTag = defaultTag.ScoreTag;
-            player.SetScoreTag(defaultTag.ScoreTag ?? string.Empty);
+            if (tag.Visibility)
+                player.SetScoreTag(defaultTag.ScoreTag ?? string.Empty);
         }
         if ((types & TagType.ChatTag) != 0)
             tag.ChatTag = defaultTag.ChatTag;

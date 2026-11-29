@@ -129,7 +129,7 @@ TagApi?.ReloadTags(target);
 cs2-tags exposes `ITagApi` through the CounterStrikeSharp plugin capability `tags:api` (`ITagApi.Capability`). `ITagApi.Capability.Get()` returns `null` while cs2-tags is not loaded.
 
 The `ITagApi` interface exposes:
-- `void SetAttribute(player, types, value)` - replaces every attribute in `types` with `value`. A score tag change is sent to the scoreboard at once.
+- `void SetAttribute(player, types, value)` - replaces every attribute in `types` with `value`. A score tag change is sent to the scoreboard at once, except for a player who has hidden tags: their score tag is stored and shown when they show tags again. `AddAttribute` and `ResetAttribute` treat the score tag the same way.
 - `void AddAttribute(player, types, prePost, value)` - puts `value` before (`TagPrePost.Pre`) or after (`TagPrePost.Post`) the current value of every attribute in `types`. Each call adds it again.
 - `string? GetAttribute(player, type)` - returns the current value of one attribute. Returns `null` for a combined flag value.
 - `void ResetAttribute(player, types)` - restores the attributes in `types` to the player's config tag and stops keeping the API value.
