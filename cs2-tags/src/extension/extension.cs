@@ -12,7 +12,7 @@ namespace Tags;
 
 public static partial class TagExtensions
 {
-    [GeneratedRegex(@"\{.*?\}|\p{C}")]
+    [GeneratedRegex(@"\{.*?\}|[\p{Cc}\p{Zl}\p{Zp}]", RegexOptions.Singleline)]
     private static partial Regex MyRegex();
 
     public static string Name(this CsTeam team)

@@ -142,7 +142,7 @@ The `ITagApi` interface exposes:
 Values set with `SetAttribute` / `AddAttribute` and the visibility state stay through `css_tags_reload`, admin reloads, `ReloadTags` and map changes. They are cleared by `ResetAttribute` or when the player disconnects.
 
 Events:
-- `HookResult OnMessageProcessPre(MessageProcess)` - before the line is formatted. `Tag` is a copy of the player's tag, `PlayerName` and `Message` have braces (`Message`: whole `{...}` tokens) and control characters removed. Change `Tag`, `PlayerName`, `Message` or `TeamMessage` to change this line. Return `Handled` or `Stop` to drop the line.
+- `HookResult OnMessageProcessPre(MessageProcess)` - before the line is formatted. `Tag` is a copy of the player's tag, `PlayerName` and `Message` have braces (`Message`: whole `{...}` tokens), control characters and U+2028 / U+2029 removed. Change `Tag`, `PlayerName`, `Message` or `TeamMessage` to change this line. Return `Handled` or `Stop` to drop the line.
 - `HookResult OnMessageProcess(MessageProcess)` - after formatting, before the line is sent. `PlayerName` and `Message` hold the final text with color codes. Return `Handled` or `Stop` to drop the line.
 - `void OnMessageProcessPost(MessageProcess)` - after the line was sent.
 - `void OnTagsUpdatedPre(player, tag)` / `void OnTagsUpdatedPost(player, tag)` - before and after each `SetAttribute`, `AddAttribute`, `ResetAttribute`, `SetPlayerVisibility` and `SetPlayerChatSound` call, and the visibility command. They are not raised for config reloads or map changes.
