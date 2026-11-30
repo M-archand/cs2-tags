@@ -21,7 +21,7 @@ namespace Tags;
 public class Tags : BasePlugin
 {
     public override string ModuleName => "Tags";
-    public override string ModuleVersion => "1.2.0";
+    public override string ModuleVersion => "1.2.1";
     public override string ModuleAuthor => "schwarper, Marchand";
 
     internal static readonly ConcurrentDictionary<ulong, Tag> PlayerTagsList = new();
